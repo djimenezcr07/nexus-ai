@@ -1,26 +1,19 @@
 # Nexus AI
 
-[Abrir la vista previa](https://djimenezcr07.github.io/nexus-ai/) · [English](README.md) · [API](server/main.py) · [Base de datos](server/schema.sql)
+[Abrir Nexus AI](https://djimenezcr07.github.io/nexus-ai/) · [English](README.md)
 
-Pulsa **ES**, busca «arrecifes de coral» y abre las fuentes. El cambio de idioma conserva el informe que estás leyendo.
+Investiga en inglés o español. Prueba **¿Cómo influye la Luna en las mareas?** y abre cada cita para revisar el contexto.
 
-![Vista previa de Nexus AI con una ilustración inspirada en Heredia](preview.png)
+![Nexus AI con un paisaje inspirado en Heredia](preview.png)
 
-## Versión pública
+## Cómo funciona
 
-La búsqueda envía el tema directamente a Wikipedia. Cada extracto enlaza al artículo y su historial de autores bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Los informes guardados permanecen en el navegador. Hay dos ejemplos disponibles cuando falla la búsqueda.
+1. El navegador consulta Wikipedia en el idioma elegido. TextRank puntúa oraciones según la pregunta y su relación con el resto del texto. Se muestran hasta tres pasajes de artículos distintos.
+2. **Generar respuesta con IA** descarga Qwen 2.5 0.5B desde Hugging Face y genera una síntesis en tu dispositivo. La primera descarga ronda los 500 MB y puede repetirse si el navegador no tiene espacio. El modelo puede cometer errores.
+3. Guarda informes individuales en este navegador o inicia sesión para guardarlos en Supabase. El historial muestra los últimos 500 informes. Puedes eliminar cualquiera. Solo se ofrecen proveedores activos. El correo integrado de Supabase tiene restricciones de entrega.
 
-La versión con servidor añade síntesis con IA, comparación de fuentes y cuentas privadas. Falta conectar los proveedores y validar ese recorrido en producción.
+Las consultas se envían a Wikipedia. Los informes elegidos para sincronización se almacenan en PostgreSQL con acceso por usuario. Los extractos son de los colaboradores de Wikipedia bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-## Cómo funciona la versión con servidor
+## Desarrollo
 
-1. React y TypeScript envían la pregunta y el idioma a FastAPI. El invitado recibe un identificador local. Supabase verifica al usuario registrado.
-2. PostgreSQL reserva un cupo por visitante y otro global en la misma transacción. El límite diario es de cinco por visitante y diez en total. Los intentos fallidos consumen cupo y el contador se reinicia a medianoche UTC. Borrar los datos del navegador reinicia la identidad del invitado, pero el límite global sigue vigente.
-3. El servidor hace una búsqueda básica en Tavily, filtra duplicados y envía hasta cinco fuentes a Cloudflare Workers AI. Comprueba que la cita aparezca en el extracto indicado. La interpretación del modelo requiere revisión.
-4. El visitante elige qué informe guardar antes de entrar con Google o GitHub. Cada cuenta tiene un historial privado y cada informe se guarda una sola vez.
-
-## Ejecución local
-
-Con Node 22.12 o superior, ejecuta `npm ci`, `npm run build` y `npx vite preview`. Para publicar en GitHub Pages usa el contenido de `dist/`. [Instalación del servidor y pruebas](server/SETUP.md).
-
-[Danny Jiménez Palma](https://github.com/djimenezcr07) · Heredia, Costa Rica
+Usa Node 24. Ejecuta `npm ci --ignore-scripts`, `npm test` y `npm run dev`. Para una instalación propia configura tu propio proyecto de Supabase, [el esquema](server/schema.sql) y las variables públicas descritas en [English](README.md). GitHub Pages ejecuta la IA localmente sin servicios de inferencia facturados.

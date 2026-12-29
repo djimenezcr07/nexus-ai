@@ -1,26 +1,23 @@
 # Nexus AI
 
-[Open the public preview](https://djimenezcr07.github.io/nexus-ai/) · [Español](README.es.md) · [API](server/main.py) · [Database](server/schema.sql)
+[Open Nexus AI](https://djimenezcr07.github.io/nexus-ai/) · [Español](README.es.md)
 
-Search a topic, follow the evidence and keep the reports you choose. Try **Moon** in English or **arrecifes de coral** in Spanish. Switch languages without changing the report you are reading.
+Explore a question in English or Spanish. Try **How does the Moon shape the tides?** and follow a citation to check the context.
 
-![Nexus AI public preview with a landscape inspired by Heredia](preview.png)
+![Nexus AI against a landscape inspired by Heredia](preview.png)
 
-## What runs today
+## From question to evidence
 
-The GitHub Pages preview searches Wikipedia directly from your browser. Open a result to see its source and contributors. Article extracts are attributed to Wikipedia contributors under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Your library stays in this browser. Two curated reports also work when search is unavailable.
+1. Search Wikipedia in your selected language. Query-biased TextRank scores sentences across articles, penalizing repeated evidence. Open up to three cited passages.
+2. Choose **Generate AI answer** to download [Qwen 2.5 0.5B](https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct) from Hugging Face. Transformers.js runs the quantized model inside a Web Worker. Allow around 500 MB and several minutes on CPU. If caching fails the next run downloads it again. Verify generated text against the sources.
+3. Save individual reports locally or sign in to sync them through Supabase. The library lists the latest 500 reports and supports deletion. Google and GitHub appear only when enabled in Supabase. Built-in email delivery is restricted to authorized recipients.
 
-The server edition adds multi-source research, AI synthesis and private history. Provider configuration and live verification are pending. The preview does not send searches to an AI provider.
+Queries go to Wikipedia. Only reports selected for sync are sent to PostgreSQL, where row-level security isolates each account. Wikipedia excerpts are attributed to contributors under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-## How a research request works
+## Development
 
-1. The React and TypeScript client sends a question and language to FastAPI. A guest gets a browser ID. Supabase verifies signed-in users.
-2. A PostgreSQL function reserves one slot for both the visitor and the UTC day. The limits are five per visitor and ten overall. Failed calls consume a slot. Clearing browser data resets the guest ID, while the global cap holds.
-3. One basic Tavily search returns snippets. The server removes near duplicates and sends up to five sources to Cloudflare Workers AI. It accepts only citations with a valid source index and a matching excerpt. Matching a quote alone cannot establish the accuracy of a paraphrase.
-4. The visitor can select one report before Google or GitHub sign-in. PostgreSQL isolates saved reports by owner and rejects duplicate IDs for that owner.
+Use Node 24 and run `npm ci --ignore-scripts`, `npm test`, `npm run dev`. Build with `npm run build`. Pushing main deploys dist through GitHub Actions.
 
-## Run the public edition
+For a fork, set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your own project URL and publishable key before building. Apply [schema.sql](server/schema.sql), set the site URL to your deployed app and configure [Google](https://supabase.com/docs/guides/auth/social-login/auth-google) and [GitHub](https://supabase.com/docs/guides/auth/social-login/auth-github) in Auth. Keep provider secrets exclusively in Supabase.
 
-Use Node 22.12+ and npm. Run `npm ci`, `npm run build` and `npx vite preview`. Publish the contents of `dist/` to GitHub Pages. [Server configuration and tests](server/SETUP.md).
-
-Built by [Danny Jiménez Palma](https://github.com/djimenezcr07) in Heredia, Costa Rica.
+The Pages deployment uses browser inference and Supabase Free. There is no metered inference API. [FastAPI](server/SETUP.md) is an optional separate experiment enabled by VITE_API_URL. It requires its own provider configuration and budget review.

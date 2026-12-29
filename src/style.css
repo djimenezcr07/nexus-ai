@@ -245,3 +245,45 @@ dialog h2 {
     font-size: 12px;
   }
 }
+.synthesis {
+  background: #10303c;
+  border-radius: 16px;
+  padding: 20px;
+  margin: 22px 0;
+}
+.synthesis button,
+.synthesis strong {
+  color: #64f2d5;
+  font-weight: 600;
+  padding: 0;
+}
+.synthesis small {
+  display: block;
+  color: #bdd0db;
+  margin-top: 8px;
+}
+dialog form {
+  width: 100%;
+  margin: 12px 0;
+}
+dialog input {
+  min-width: 0;
+}
+dialog {
+  max-height: 80vh;
+  overflow: auto;
+}
+@media (max-width: 480px) {
+  nav button {
+    padding: 3px;
+  }
+  nav button:not(.logo) svg:not(:only-child) {
+    display: none;
+  }
+  .logo svg {
+    width: 22px;
+  }
+  .logo {
+    font-size: 16px;
+  }
+}

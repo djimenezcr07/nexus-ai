@@ -17,6 +17,8 @@ import {
 import { examples, type Report } from "./examples";
 import { auth, live, lookup, request } from "./client";
 import "./style.css";
+import { reports, providers } from "./client";
+import { Synthesis } from "./Synthesis";
 
 function App() {
   const [es, setEs] = useState(localStorage.getItem("language") === "es");
@@ -30,6 +32,9 @@ function App() {
   const [user, setUser] = useState("");
   const [saving, setSaving] = useState(false);
   const [history, setHistory] = useState<Report[]>([]);
+  const [enabled, setEnabled] = useState<Record<string, boolean>>({});
+  const [email, setEmail] = useState("");
+  const [message, msg] = useState("");
   const [panel, setPanel] = useState("");
   const [local, setLocal] = useState<Report[]>(() =>
     JSON.parse(localStorage.getItem("library") || "[]"),
@@ -41,9 +46,21 @@ function App() {
     localStorage.setItem("language", es ? "es" : "en");
   }, [es]);
   useEffect(() => {
-    const listener = auth?.auth.onAuthStateChange((_event, session) =>
-      setUser(session?.user.id || ""),
-    );
+    providers()
+      .then(setEnabled)
+      .catch(() => msg(t("Sign-in unavailable", "Acceso no disponible")));
+    const listener = auth?.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user.id || "");
+      if (_event === "SIGNED_IN") {
+        setPanel((p) => (p === "auth" || p === "login" ? "" : p));
+        msg("");
+      }
+      if (_event === "SIGNED_OUT") {
+        setHistory([]);
+        setReport(null);
+        setPanel("");
+      }
+    });
     return () => listener?.data.subscription.unsubscribe();
   }, []);
   useEffect(() => {
@@ -55,11 +72,11 @@ function App() {
     async function load() {
       try {
         const pending = sessionStorage.getItem("pending");
-        if (pending) {
-          await request("reports", JSON.parse(pending));
-          sessionStorage.removeItem("pending");
-        }
-        const rows = await request("reports");
+        const rows = await reports(
+          user,
+          pending ? JSON.parse(pending) : undefined,
+        );
+        if (active && pending) sessionStorage.removeItem("pending");
         if (active) setHistory(rows);
       } catch {
         if (active)
@@ -75,7 +92,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, panel === "history"]);
   function open(item: Report) {
     sessionStorage.removeItem("pending");
     setReport(item);
@@ -119,18 +136,17 @@ function App() {
       setBusy(false);
     }
   }
-  async function save() {
-    if (!report || saved) return;
+  async function save(device = false) {
+    if (!report || (saved && (user || device))) return;
     setNotice("");
-    if (auth && !user) {
+    if (!device && !user) {
       setPanel("auth");
       return;
     }
     setSaving(true);
     try {
       if (user) {
-        await request("reports", report);
-        setHistory([report, ...history]);
+        setHistory(await reports(user, report));
         sessionStorage.removeItem("pending");
       } else {
         const items = [report, ...local];
@@ -143,6 +159,30 @@ function App() {
       );
     } finally {
       setSaving(false);
+    }
+  }
+  async function remove(x: Report) {
+    if (
+      !confirm(
+        t("Delete this saved report?", "¿Eliminar este informe guardado?"),
+      )
+    )
+      return;
+    if (user) {
+      const { error } = await auth
+        .from("reports")
+        .delete()
+        .eq("owner", user)
+        .eq("id", x.id);
+      if (error) {
+        alert(t("Deletion failed", "No se pudo eliminar"));
+        return;
+      }
+      setHistory((items) => items.filter((item) => item.id !== x.id));
+    } else {
+      const items = local.filter((item) => item.id !== x.id);
+      localStorage.setItem("library", JSON.stringify(items));
+      setLocal(items);
     }
   }
   async function login(provider: "google" | "github") {
@@ -182,23 +222,27 @@ function App() {
             <Languages />
             {es ? "EN" : "ES"}
           </button>
-          {auth &&
-            (user ? (
-              <button
-                aria-label={t("Sign out", "Salir")}
-                onClick={async () => {
-                  await auth?.auth.signOut();
-                  setReport(null);
-                  setNotice("");
-                }}
-              >
-                <LogOut />
-              </button>
-            ) : (
-              <button onClick={() => setPanel("login")}>
-                {t("Sign in", "Entrar")}
-              </button>
-            ))}
+          {user ? (
+            <button
+              aria-label={t("Sign out", "Salir")}
+              onClick={async () => {
+                await auth?.auth.signOut();
+                setReport(null);
+                setNotice("");
+              }}
+            >
+              <LogOut />
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                sessionStorage.removeItem("pending");
+                setPanel("login");
+              }}
+            >
+              {t("Sign in", "Entrar")}
+            </button>
+          )}
         </nav>
       </header>
       <main>
@@ -208,7 +252,7 @@ function App() {
               <span className="tag">
                 {live
                   ? t("WEB RESEARCH", "INVESTIGACIÓN WEB")
-                  : t("PUBLIC PREVIEW · WIKIPEDIA", "VISTA PREVIA · WIKIPEDIA")}
+                  : t("LOCAL AI · WIKIPEDIA", "IA LOCAL · WIKIPEDIA")}
               </span>
               <h1>
                 {t("What will you", "¿Qué quieres")}{" "}
@@ -247,8 +291,8 @@ function App() {
                         "Compara fuentes y revisa la evidencia.",
                       )
                     : t(
-                        "Live article search. AI synthesis and account sync are offline.",
-                        "Búsqueda de artículos en vivo. Síntesis con IA y sincronización desactivadas.",
+                        "Find cited passages, then ask Qwen to summarize them on your device.",
+                        "Encuentra citas y genera una síntesis con Qwen en tu dispositivo.",
                       )}
               </p>
             </section>
@@ -283,21 +327,38 @@ function App() {
             <h1>{report.question}</h1>
             <div className="bar">
               <time>{report.date}</time>
-              <button disabled={saving || saved} onClick={save}>
-                {saved ? <Check /> : <Bookmark />}
-                {saved
+              <button
+                disabled={saving || (saved && !!user)}
+                onClick={() => save()}
+              >
+                {saved && user ? <Check /> : <Bookmark />}
+                {saved && user
                   ? t("Saved", "Guardado")
-                  : auth
-                    ? t("Save to account", "Guardar en mi cuenta")
-                    : t("Save in this browser", "Guardar en este navegador")}
+                  : t("Save report", "Guardar informe")}
               </button>
             </div>
             {notice && <p role="alert">{notice}</p>}
+            <Synthesis
+              onAnswer={(synthesis) =>
+                setReport((current) =>
+                  current?.id === report.id
+                    ? { ...current, id: crypto.randomUUID(), synthesis }
+                    : current,
+                )
+              }
+              key={report.id}
+              report={report}
+              es={es}
+            />
             {report.findings.map((x, i) => (
               <section key={i}>
                 <p>{x.text}</p>
                 {x.excerpt && <blockquote>{x.excerpt}</blockquote>}
-                <a href={x.url} target="_blank" rel="noreferrer">
+                <a
+                  href={/^https:\/\//.test(x.url) ? x.url : undefined}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   {x.title}
                   <ArrowUpRight />
                 </a>
@@ -353,23 +414,94 @@ function App() {
                 </p>
               )}
               {library.map((x) => (
-                <button key={x.id} onClick={() => open(x)}>
-                  {x.question}
-                  <ArrowRight />
-                </button>
+                <div key={x.id} className="bar">
+                  <button onClick={() => open(x)}>
+                    {x.question}
+                    {x.synthesis ? " · IA" : ""}
+                    <ArrowRight />
+                  </button>
+                  <button
+                    aria-label={t("Delete", "Eliminar")}
+                    onClick={() => remove(x)}
+                  >
+                    <X />
+                  </button>
+                </div>
               ))}
             </>
           ) : (
             <>
               <h2>{t("Sign in", "Inicia sesión")}</h2>
-              {["google", "github"].map((provider) => (
+              {panel === "auth" && (
                 <button
-                  key={provider}
-                  onClick={() => login(provider as "google" | "github")}
+                  disabled={saved}
+                  onClick={() => {
+                    setPanel("");
+                    save(true);
+                  }}
                 >
-                  {provider === "google" ? "Google" : "GitHub"} <ArrowRight />
+                  {saved
+                    ? t("Saved locally", "Guardado localmente")
+                    : t("Save in this browser", "Guardar en este navegador")}
                 </button>
-              ))}
+              )}
+              <p>
+                {t(
+                  "Sync only the reports you save.",
+                  "Sincroniza solo los informes que guardes.",
+                )}
+              </p>
+              {["google", "github"]
+                .filter((p) => enabled[p])
+                .map((provider) => (
+                  <button
+                    key={provider}
+                    onClick={() => login(provider as "google" | "github")}
+                  >
+                    {provider === "google" ? "Google" : "GitHub"} <ArrowRight />
+                  </button>
+                ))}
+              {enabled.email && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    sessionStorage.removeItem("pending");
+                    if (report && panel === "auth")
+                      sessionStorage.setItem("pending", JSON.stringify(report));
+                    msg("…");
+                    const { error } = await auth.auth.signInWithOtp({
+                      email: email.trim(),
+                      options: {
+                        emailRedirectTo: location.origin + location.pathname,
+                      },
+                    });
+                    msg(
+                      error
+                        ? t(
+                            "Email unavailable. Try later.",
+                            "Correo no disponible. Inténtalo después.",
+                          )
+                        : t(
+                            "Open the link in this browser.",
+                            "Abre el enlace en este navegador.",
+                          ),
+                    );
+                  }}
+                >
+                  <input
+                    type="email"
+                    required
+                    placeholder="Email"
+                    aria-label="Email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                  <button aria-label={t("Send link", "Enviar enlace")}>
+                    <ArrowRight />
+                  </button>
+                </form>
+              )}
+              <p role="status">{message}</p>
             </>
           )}
         </dialog>

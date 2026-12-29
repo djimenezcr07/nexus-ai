@@ -4,6 +4,7 @@ export type Report = {
   date: string;
   findings: { text: string; title: string; url: string; excerpt?: string }[];
   note: string;
+  synthesis?: string;
 };
 export function examples(es: boolean): Report[] {
   const t = (en: string, sp: string) => (es ? sp : en);

@@ -2,16 +2,16 @@ begin;
 create table if not exists public.reports (
   owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
   id text not null check (length(id) between 1 and 64),
-  report jsonb not null check (octet_length(report::text) < 65536 and report->>'id' = id),
+  report jsonb not null check (octet_length(report::text) < 65536 and report ? 'id' and report->>'id' = id),
   created_at timestamptz not null default now(),
   primary key (owner,id)
 );
 alter table public.reports enable row level security;
-revoke all on public.reports from anon, authenticated;
-grant select,insert on public.reports to authenticated;
+revoke all on public.reports from public, anon, authenticated;
+grant select,insert,delete on public.reports to authenticated;
 drop policy if exists own_reports on public.reports;
 create policy own_reports on public.reports for all to authenticated
-  using (owner = auth.uid()) with check (owner = auth.uid());
+  using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
 
 create table if not exists public.daily_quota (
   day date not null,
