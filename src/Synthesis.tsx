@@ -11,7 +11,8 @@ export function Synthesis({
   es: boolean;
 }) {
   const [status, set] = useState("");
-  const answer = typeof report.synthesis === "string" ? report.synthesis : "";
+  const answer = report.findings.find((x) => x.text === report.synthesis);
+  const [draft, update] = useState(false);
   const worker = useRef<Worker | null>(null);
   function stop() {
     worker.current?.terminate();
@@ -32,20 +33,26 @@ export function Synthesis({
     w.onerror = fail;
     w.onmessage = ({ data }) => {
       if (data.tokens) {
-        set((es ? "Redactando" : "Writing") + " · " + data.tokens);
+        set((es ? "Evaluando" : "Ranking") + " · " + data.tokens);
         return;
       }
       if (data.error) return fail();
-      if (data.text) {
-        onAnswer(data.text);
+      if ("choice" in data) {
+        const choice = report.findings[data.choice - 1];
+        if (!choice) {
+          stop();
+          update(true);
+          return;
+        }
+        onAnswer(choice.text);
         stop();
         return;
       }
       set(
         data.progress >= 100
           ? es
-            ? "Redactando…"
-            : "Writing…"
+            ? "Evaluando…"
+            : "Ranking…"
           : data.progress + "%",
       );
     };
@@ -62,8 +69,18 @@ export function Synthesis({
     <section className="synthesis">
       {answer ? (
         <>
-          <strong>Qwen 2.5 · {es ? "Síntesis con IA" : "AI synthesis"}</strong>
-          <p>{answer}</p>
+          <strong>
+            Qwen 2.5 ·{" "}
+            {es ? "Cita seleccionada por IA" : "AI-selected evidence"}
+          </strong>
+          <p>{answer.text}</p>
+          <a
+            href={/^https:\/\//.test(answer.url) ? answer.url : undefined}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {answer.title} ↗
+          </a>
           <small>
             {es
               ? "El modelo puede equivocarse. Contrasta la respuesta con las citas."
@@ -77,17 +94,21 @@ export function Synthesis({
             {busy
               ? (es ? "Cancelar · " : "Cancel · ") + status
               : es
-                ? "Generar respuesta con IA"
-                : "Generate AI answer"}
+                ? "Elegir la mejor cita con IA"
+                : "Select best evidence with AI"}
           </button>
           <small>
-            {status === "error"
+            {draft && !busy
               ? es
-                ? "No se pudo ejecutar el modelo. Las citas siguen disponibles."
-                : "Could not run the model. Evidence is still available."
-              : es
-                ? "Qwen 2.5 en tu dispositivo · descarga inicial de unos 500 MB. Puede tardar varios minutos."
-                : "Qwen 2.5 on this device · initial download around 500 MB. May take several minutes."}
+                ? "Sin selección fiable. Revisa las citas."
+                : "No reliable selection. Review the evidence."
+              : status === "error"
+                ? es
+                  ? "No se pudo ejecutar el modelo. Las citas siguen disponibles."
+                  : "Could not run the model. Evidence is still available."
+                : es
+                  ? "Qwen 2.5 en tu dispositivo · descarga inicial de unos 500 MB. Puede tardar varios minutos."
+                  : "Qwen 2.5 on this device · initial download around 500 MB. May take several minutes."}
           </small>
         </>
       )}

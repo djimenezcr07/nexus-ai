@@ -291,8 +291,8 @@ function App() {
                         "Compara fuentes y revisa la evidencia.",
                       )
                     : t(
-                        "Find cited passages, then ask Qwen to summarize them on your device.",
-                        "Encuentra citas y genera una síntesis con Qwen en tu dispositivo.",
+                        "Find cited passages, then use Qwen to select the best evidence.",
+                        "Encuentra citas y usa Qwen para elegir la más relevante.",
                       )}
               </p>
             </section>
@@ -350,20 +350,22 @@ function App() {
               report={report}
               es={es}
             />
-            {report.findings.map((x, i) => (
-              <section key={i}>
-                <p>{x.text}</p>
-                {x.excerpt && <blockquote>{x.excerpt}</blockquote>}
-                <a
-                  href={/^https:\/\//.test(x.url) ? x.url : undefined}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {x.title}
-                  <ArrowUpRight />
-                </a>
-              </section>
-            ))}
+            {report.findings
+              .filter((x) => x.text !== report.synthesis)
+              .map((x, i) => (
+                <section key={i}>
+                  <p>{x.text}</p>
+                  {x.excerpt && <blockquote>{x.excerpt}</blockquote>}
+                  <a
+                    href={/^https:\/\//.test(x.url) ? x.url : undefined}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {x.title}
+                    <ArrowUpRight />
+                  </a>
+                </section>
+              ))}
             <aside>
               {report.note}{" "}
               {report.findings.some((f) =>

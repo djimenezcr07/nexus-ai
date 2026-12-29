@@ -9,7 +9,7 @@ Investiga en inglés o español. Prueba **¿Cómo influye la Luna en las mareas?
 ## Cómo funciona
 
 1. El navegador consulta Wikipedia en el idioma elegido. TextRank puntúa oraciones según la pregunta y su relación con el resto del texto. Se muestran hasta tres pasajes de artículos distintos.
-2. **Generar respuesta con IA** descarga Qwen 2.5 0.5B desde Hugging Face y genera una síntesis en tu dispositivo. La primera descarga ronda los 500 MB y puede repetirse si el navegador no tiene espacio. El modelo puede cometer errores.
+2. **Elegir la mejor cita con IA** descarga Qwen 2.5 0.5B desde Hugging Face y elige una cita por número en tu dispositivo. Solo se muestra texto de las fuentes. La primera descarga ronda los 500 MB y puede repetirse si el navegador no tiene espacio. El modelo puede cometer errores.
 3. Guarda informes individuales en este navegador o inicia sesión para guardarlos en Supabase. El historial muestra los últimos 500 informes. Puedes eliminar cualquiera. Solo se ofrecen proveedores activos. El correo integrado de Supabase tiene restricciones de entrega.
 
 Las consultas se envían a Wikipedia. Los informes elegidos para sincronización se almacenan en PostgreSQL con acceso por usuario. Los extractos son de los colaboradores de Wikipedia bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
