@@ -32,10 +32,6 @@ export function Synthesis({
     }
     w.onerror = fail;
     w.onmessage = ({ data }) => {
-      if (data.tokens) {
-        set((es ? "Evaluando" : "Ranking") + " · " + data.tokens);
-        return;
-      }
       if (data.error) return fail();
       if ("choice" in data) {
         const choice = report.findings[data.choice - 1];
@@ -59,9 +55,7 @@ export function Synthesis({
     w.postMessage({
       question: report.question,
       es,
-      evidence: report.findings
-        .map((x, i) => "[" + (i + 1) + "] " + x.title + " — " + x.text)
-        .join("\n"),
+      evidence: report.findings.map((x) => x.title + " — " + x.text),
     });
   }
   const busy = status && status !== "error";
@@ -70,8 +64,7 @@ export function Synthesis({
       {answer ? (
         <>
           <strong>
-            Qwen 2.5 ·{" "}
-            {es ? "Cita seleccionada por IA" : "AI-selected evidence"}
+            MiniLM · {es ? "Cita seleccionada por IA" : "AI-selected evidence"}
           </strong>
           <p>{answer.text}</p>
           <a
@@ -107,8 +100,8 @@ export function Synthesis({
                   ? "No se pudo ejecutar el modelo. Las citas siguen disponibles."
                   : "Could not run the model. Evidence is still available."
                 : es
-                  ? "Qwen 2.5 en tu dispositivo · descarga inicial de unos 500 MB. Puede tardar varios minutos."
-                  : "Qwen 2.5 on this device · initial download around 500 MB. May take several minutes."}
+                  ? "MiniLM en tu dispositivo · descarga inicial de unos 130 MB. Puede tardar varios minutos."
+                  : "MiniLM on this device · initial download around 130 MB. May take several minutes."}
           </small>
         </>
       )}

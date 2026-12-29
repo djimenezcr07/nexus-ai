@@ -9,7 +9,7 @@ Explore a question in English or Spanish. Try **How does the Moon shape the tide
 ## From question to evidence
 
 1. Search Wikipedia in your selected language. Query-biased TextRank scores sentences across articles, penalizing repeated evidence. Open up to three cited passages.
-2. Choose **Select best evidence with AI** to download [Qwen 2.5 0.5B](https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct) from Hugging Face. Transformers.js runs the quantized model inside a Web Worker. Allow around 500 MB and several minutes on CPU. If caching fails the next run downloads it again. Qwen selects a passage by number. Only original source text is displayed. Check relevance against the linked article.
+2. Choose **Select best evidence with AI** to download [MiniLM](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) from Hugging Face. Transformers.js runs the quantized model inside a Web Worker. Allow around 130 MB and several minutes on CPU. If caching fails the next run downloads it again. MiniLM compares normalized embeddings to select the passage closest to the question. Only original source text is displayed. Check relevance against the linked article.
 3. Save individual reports locally or sign in to sync them through Supabase. The library lists the latest 500 reports and supports deletion. Google and GitHub appear only when enabled in Supabase. Built-in email delivery is restricted to authorized recipients.
 
 Queries go to Wikipedia. Only reports selected for sync are sent to PostgreSQL, where row-level security isolates each account. Wikipedia excerpts are attributed to contributors under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

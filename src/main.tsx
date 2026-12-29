@@ -291,8 +291,8 @@ function App() {
                         "Compara fuentes y revisa la evidencia.",
                       )
                     : t(
-                        "Find cited passages, then use Qwen to select the best evidence.",
-                        "Encuentra citas y usa Qwen para elegir la más relevante.",
+                        "Find cited passages, then use MiniLM to select the best evidence.",
+                        "Encuentra citas y usa MiniLM para elegir la más relevante.",
                       )}
               </p>
             </section>
