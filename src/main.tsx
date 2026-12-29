@@ -51,6 +51,7 @@ function App() {
       .catch(() => msg(t("Sign-in unavailable", "Acceso no disponible")));
     const listener = auth?.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user.id || "");
+      setEmail(session?.user.email || "");
       if (_event === "SIGNED_IN") {
         setPanel((p) => (p === "auth" || p === "login" ? "" : p));
         msg("");
@@ -383,6 +384,9 @@ function App() {
           <a href="https://github.com/djimenezcr07/nexus-ai">
             GitHub <ArrowUpRight />
           </a>
+          <a href={es ? "./privacy.html" : "./privacy.html#en"}>
+            {t("Privacy", "Privacidad")}
+          </a>
         </footer>
       </main>
       {panel && (
@@ -407,6 +411,11 @@ function App() {
                   ? t("My reports", "Mis informes")
                   : t("Saved in this browser", "En este navegador")}
               </h2>
+              {user && (
+                <small style={{ overflowWrap: "anywhere", color: "#64f2d5" }}>
+                  {t("Cloud", "Nube")} · {email}
+                </small>
+              )}
               {!library.length && (
                 <p>
                   {t(
@@ -463,46 +472,12 @@ function App() {
                     {provider === "google" ? "Google" : "GitHub"} <ArrowRight />
                   </button>
                 ))}
-              {enabled.email && (
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    sessionStorage.removeItem("pending");
-                    if (report && panel === "auth")
-                      sessionStorage.setItem("pending", JSON.stringify(report));
-                    msg("…");
-                    const { error } = await auth.auth.signInWithOtp({
-                      email: email.trim(),
-                      options: {
-                        emailRedirectTo: location.origin + location.pathname,
-                      },
-                    });
-                    msg(
-                      error
-                        ? t(
-                            "Email unavailable. Try later.",
-                            "Correo no disponible. Inténtalo después.",
-                          )
-                        : t(
-                            "Open the link in this browser.",
-                            "Abre el enlace en este navegador.",
-                          ),
-                    );
-                  }}
-                >
-                  <input
-                    type="email"
-                    required
-                    placeholder="Email"
-                    aria-label="Email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                  <button aria-label={t("Send link", "Enviar enlace")}>
-                    <ArrowRight />
-                  </button>
-                </form>
-              )}
+              <small>
+                {t(
+                  "Use the same email for the same library.",
+                  "Usa el mismo correo para recuperar tu historial.",
+                )}
+              </small>
               <p role="status">{message}</p>
             </>
           )}

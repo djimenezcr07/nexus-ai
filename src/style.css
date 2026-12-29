@@ -287,3 +287,6 @@ dialog {
     font-size: 16px;
   }
 }
+footer {
+  flex-wrap: wrap;
+}
